@@ -1,0 +1,38 @@
+#!/usr/bin/bash
+#
+# Put customizations to your image in this file.
+
+PATH=/opt/local/gnu/bin:/opt/local/bin:/opt/local/sbin:/usr/bin:/usr/sbin
+
+# Munin plugins
+MUNIN_PLUGINS="
+"
+
+# OpenCloud version for download from our releases
+OPENCLOUD_VERSION="7.2.0"
+
+# Exit if any commands fail
+set -o errexit
+
+echo "* Create OpenCloud user and home directory"
+mkdir -p /var/db/opencloud
+groupadd -g 998 opencloud
+useradd -d /var/db/opencloud -u 998 -g 998 -c "OpenCloud service" opencloud
+chown opencloud:opencloud /var/db/opencloud
+
+echo "* Install OpenCloud binary"
+curl -o /opt/local/bin/opencloud https://packages.pkgsrc.pub/binary/opencloud-${OPENCLOUD_VERSION}
+chmod +x /opt/local/bin/opencloud
+
+echo "* Install smf manifest for OpenCloud"
+svccfg import /tmp/opencloud.xml
+
+echo "* Activate munin plugins"
+/opt/core/bin/munin-node-plugins ${MUNIN_PLUGINS}
+
+echo "* Cleanup home/admin because of delegate dataset usage"
+rm -rf /home/admin/.[^.]*
+
+echo "* Cleaning up"
+rm -rf /root/*
+sm-prepare-image -y

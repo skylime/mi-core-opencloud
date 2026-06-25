@@ -1,0 +1,55 @@
+{
+  "name": "core-opencloud",
+  "version": "25.4.0",
+  "description": "OpenCloud core.io image",
+  "organization": "SkyLime",
+  "brand": "Instance",
+  "homepage": "https://github.com/skylime/mi-core-opencloud",
+  "base": "0b4d4af5-42af-45c6-97eb-450412e727bb",
+  "customer_metadata": {
+    "admin_authorized_keys": {
+      "type": "text",
+      "description": "SSH public authorized key(s) for the admin user"
+    },
+    "root_authorized_keys": {
+      "type": "text",
+      "description": "SSH public authorized key(s) for the root user"
+    },
+    "root_ssh_rsa": {
+      "type": "text",
+      "description": "private SSH rsa key for root user"
+    },
+    "root_ssh_rsa_pub": {
+      "type": "text",
+      "description": "public SSH rsa key for root user (mostly not required)"
+    },
+    "root_known_hosts": {
+      "type": "text",
+      "description": "known_hosts file information for root user"
+    },
+    "mail_smarthost": {
+      "type": "text",
+      "description": "hostname of remote smtp server"
+    },
+    "mail_auth_user": {
+      "type": "text",
+      "description": "smtp username if authentication is required"
+    },
+    "mail_auth_pass": {
+      "type": "text",
+      "description": "smtp password"
+    },
+    "mail_adminaddr": {
+      "type": "text",
+      "description": "admin email address alias for all mails to root@localhost"
+    },
+    "munin_master_allow": {
+      "type": "text",
+      "description": "ip addresses (alternative hostname) of the munin master node"
+    },
+    "sudo_sysadmin_members": {
+      "type": "text",
+      "description": "space seperated list of users who need sudo permission without password"
+    }
+  }
+}
