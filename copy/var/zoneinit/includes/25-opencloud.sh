@@ -13,6 +13,8 @@ log "Be sure all folders exists with correct permissions"
 mkdir -p "${OC_CONFIG_DIR}" "${OC_BASE_DATA_PATH}"
 chown opencloud:opencloud "${OC_CONFIG_DIR}" "${OC_BASE_DATA_PATH}"
 
+# Insecure is used because tls is handled by NGINX. All other connection and
+# communication is internal (localhost) without any tls required.
 if [ ! -e "${OC_CONFIG_DIR}/opencloud.yaml" ]; then
   log "Create initial opencloud configuration file if not exists"
   OC_ADMIN_INITIAL_PW=$(/opt/core/bin/mdata-create-password.sh -m oc_admin_initial_pw)

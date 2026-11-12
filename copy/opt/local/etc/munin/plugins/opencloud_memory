@@ -1,0 +1,47 @@
+#!/bin/bash
+# [opencloud_memory]
+# env.opencloud_metrics_url http://127.0.0.1:9205/metrics
+
+METRICS_URL="${opencloud_metrics_url:-http://127.0.0.1:9205/metrics}"
+
+case "$1" in
+    autoconf)
+        curl -sf --max-time 5 "$METRICS_URL" > /dev/null 2>&1 \
+            && echo "yes" \
+            || echo "no (cannot reach $METRICS_URL)"
+        exit 0
+        ;;
+    config)
+        cat <<'EOF'
+graph_title OpenCloud Go Memory Usage
+graph_vlabel bytes
+graph_category opencloud
+graph_info Go runtime heap and system memory for the OpenCloud process
+graph_scale yes
+heap_alloc.label Heap Alloc
+heap_alloc.type GAUGE
+heap_alloc.draw AREA
+heap_alloc.info Currently allocated and in-use heap objects
+heap_inuse.label Heap In Use
+heap_inuse.type GAUGE
+heap_inuse.draw LINE2
+heap_inuse.info Heap spans that contain at least one allocated object
+stack_inuse.label Stack
+stack_inuse.type GAUGE
+stack_inuse.draw LINE1
+stack_inuse.info Bytes used by the goroutine stack allocator
+sys_total.label Total from OS
+sys_total.type GAUGE
+sys_total.draw LINE2
+sys_total.info Total bytes the process obtained from the operating system
+EOF
+        exit 0
+        ;;
+esac
+
+curl -s --max-time 10 "$METRICS_URL" | awk '
+    $1 == "go_memstats_alloc_bytes"       { printf "heap_alloc.value %.0f\n", $2 }
+    $1 == "go_memstats_heap_inuse_bytes"  { printf "heap_inuse.value %.0f\n", $2 }
+    $1 == "go_memstats_stack_inuse_bytes" { printf "stack_inuse.value %.0f\n", $2 }
+    $1 == "go_memstats_sys_bytes"         { printf "sys_total.value %.0f\n", $2 }
+'

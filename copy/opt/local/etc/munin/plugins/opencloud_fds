@@ -1,0 +1,38 @@
+#!/bin/bash
+# [opencloud_fds]
+# env.opencloud_metrics_url http://127.0.0.1:9205/metrics
+# env.opencloud_fds_warning  30000
+# env.opencloud_fds_critical 55000
+
+METRICS_URL="${opencloud_metrics_url:-http://127.0.0.1:9205/metrics}"
+FDS_WARNING="${opencloud_fds_warning:-30000}"
+FDS_CRITICAL="${opencloud_fds_critical:-55000}"
+
+case "$1" in
+    autoconf)
+        curl -sf --max-time 5 "$METRICS_URL" > /dev/null 2>&1 \
+            && echo "yes" \
+            || echo "no (cannot reach $METRICS_URL)"
+        exit 0
+        ;;
+    config)
+        cat <<EOF
+graph_title OpenCloud Open File Descriptors
+graph_vlabel count
+graph_category opencloud
+graph_info Number of open file descriptors in the OpenCloud process. Exhausting the system fd limit causes connection failures. Tune via ulimit or /etc/security/limits.conf.
+graph_scale no
+open_fds.label Open FDs
+open_fds.type GAUGE
+open_fds.draw AREA
+open_fds.info Number of currently open file descriptors (sockets, files, pipes)
+open_fds.warning ${FDS_WARNING}
+open_fds.critical ${FDS_CRITICAL}
+EOF
+        exit 0
+        ;;
+esac
+
+curl -s --max-time 10 "$METRICS_URL" | awk '
+    $1 == "process_open_fds" { printf "open_fds.value %.0f\n", $2 }
+'

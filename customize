@@ -9,7 +9,7 @@ MUNIN_PLUGINS="
 "
 
 # OpenCloud version for download from our releases
-OPENCLOUD_VERSION="7.2.0"
+OPENCLOUD_VERSION="8.1.0"
 
 # Exit if any commands fail
 set -o errexit

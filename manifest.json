@@ -1,11 +1,11 @@
 {
   "name": "core-opencloud",
-  "version": "25.4.0",
+  "version": "25.4.1",
   "description": "OpenCloud core.io image",
   "organization": "SkyLime",
   "brand": "Instance",
   "homepage": "https://github.com/skylime/mi-core-opencloud",
-  "base": "0b4d4af5-42af-45c6-97eb-450412e727bb",
+  "base": "ee062d46-3ba9-4eb1-ac6d-de95493d9931",
   "customer_metadata": {
     "admin_authorized_keys": {
       "type": "text",

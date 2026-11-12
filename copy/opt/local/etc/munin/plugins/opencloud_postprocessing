@@ -1,0 +1,54 @@
+#!/bin/bash
+# [opencloud_postprocessing]
+# env.opencloud_metrics_url http://127.0.0.1:9205/metrics
+
+METRICS_URL="${opencloud_metrics_url:-http://127.0.0.1:9205/metrics}"
+
+case "$1" in
+    autoconf)
+        curl -sf --max-time 5 "$METRICS_URL" > /dev/null 2>&1 \
+            && echo "yes" \
+            || echo "no (cannot reach $METRICS_URL)"
+        exit 0
+        ;;
+    config)
+        cat <<'EOF'
+graph_title OpenCloud Postprocessing Event Queue
+graph_vlabel count / rate (per second)
+graph_category opencloud
+graph_info Postprocessing pipeline queue depth and throughput. Non-zero unprocessed or outstanding_acks values under sustained load indicate a backlog. Redelivered > 0 means events are failing and being retried.
+graph_scale no
+outstanding_acks.label Outstanding Acks
+outstanding_acks.type GAUGE
+outstanding_acks.draw AREA
+outstanding_acks.info Events waiting for acknowledgement from a processing step
+outstanding_acks.warning 10
+outstanding_acks.critical 50
+unprocessed.label Unprocessed
+unprocessed.type GAUGE
+unprocessed.draw AREA
+unprocessed.info Events received but not yet started processing
+unprocessed.warning 5
+unprocessed.critical 20
+redelivered.label Redelivered
+redelivered.type GAUGE
+redelivered.draw LINE2
+redelivered.info Events that failed and were requeued for retry
+redelivered.warning 1
+redelivered.critical 5
+finished_rate.label Finished (rate)
+finished_rate.type DERIVE
+finished_rate.min 0
+finished_rate.draw LINE2
+finished_rate.info Rate of successfully completed postprocessing jobs
+EOF
+        exit 0
+        ;;
+esac
+
+curl -s --max-time 10 "$METRICS_URL" | awk '
+    $1 == "opencloud_postprocessing_events_outstanding_acks"      { printf "outstanding_acks.value %.0f\n", $2 }
+    $1 == "opencloud_postprocessing_events_unprocessed"           { printf "unprocessed.value %.0f\n", $2 }
+    $1 == "opencloud_postprocessing_events_redelivered"           { printf "redelivered.value %.0f\n", $2 }
+    $1 == "opencloud_postprocessing_finished{status=\"succeeded\"}" { printf "finished_rate.value %.0f\n", $2 }
+'

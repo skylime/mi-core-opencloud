@@ -1,0 +1,83 @@
+#!/bin/bash
+# [opencloud_http_requests]
+# env.opencloud_metrics_url http://127.0.0.1:9205/metrics
+
+METRICS_URL="${opencloud_metrics_url:-http://127.0.0.1:9205/metrics}"
+
+case "$1" in
+    autoconf)
+        curl -sf --max-time 5 "$METRICS_URL" > /dev/null 2>&1 \
+            && echo "yes" \
+            || echo "no (cannot reach $METRICS_URL)"
+        exit 0
+        ;;
+    config)
+        cat <<'EOF'
+graph_title OpenCloud HTTP Request Rate
+graph_vlabel requests per second
+graph_category opencloud
+graph_info Per-second rate of HTTP requests through the OpenCloud proxy and service endpoints.
+graph_scale no
+proxy_get.label Proxy GET
+proxy_get.type DERIVE
+proxy_get.min 0
+proxy_get.draw AREA
+proxy_get.info HTTP GET requests (file downloads, listings, discovery)
+proxy_post.label Proxy POST
+proxy_post.type DERIVE
+proxy_post.min 0
+proxy_post.draw STACK
+proxy_post.info HTTP POST requests (uploads, auth, API calls)
+proxy_put.label Proxy PUT
+proxy_put.type DERIVE
+proxy_put.min 0
+proxy_put.draw STACK
+proxy_put.info HTTP PUT requests (WebDAV file uploads)
+proxy_propfind.label Proxy PROPFIND
+proxy_propfind.type DERIVE
+proxy_propfind.min 0
+proxy_propfind.draw STACK
+proxy_propfind.info WebDAV PROPFIND (directory listings, metadata)
+proxy_mkcol.label Proxy MKCOL
+proxy_mkcol.type DERIVE
+proxy_mkcol.min 0
+proxy_mkcol.draw STACK
+proxy_mkcol.info WebDAV MKCOL (create directory)
+proxy_report.label Proxy REPORT
+proxy_report.type DERIVE
+proxy_report.min 0
+proxy_report.draw STACK
+proxy_report.info WebDAV REPORT (CalDAV/CardDAV queries)
+frontend.label Frontend API
+frontend.type DERIVE
+frontend.min 0
+frontend.draw LINE2
+frontend.info Requests to the OpenCloud frontend HTTP API
+storage_http.label Storage System HTTP
+storage_http.type DERIVE
+storage_http.min 0
+storage_http.draw LINE1
+storage_http.info HTTP requests to the storage system service
+proxy_errors.label Proxy Errors
+proxy_errors.type DERIVE
+proxy_errors.min 0
+proxy_errors.draw LINE2
+proxy_errors.info Proxy requests that resulted in an error response
+proxy_errors.warning 1
+proxy_errors.critical 10
+EOF
+        exit 0
+        ;;
+esac
+
+curl -s --max-time 10 "$METRICS_URL" | awk '
+    $1 == "opencloud_proxy_requests_total{method=\"GET\"}"      { printf "proxy_get.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_requests_total{method=\"POST\"}"     { printf "proxy_post.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_requests_total{method=\"PUT\"}"      { printf "proxy_put.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_requests_total{method=\"PROPFIND\"}" { printf "proxy_propfind.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_requests_total{method=\"MKCOL\"}"    { printf "proxy_mkcol.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_requests_total{method=\"REPORT\"}"   { printf "proxy_report.value %.0f\n", $2 }
+    $1 == "opencloud_frontend_http_requests_total"              { printf "frontend.value %.0f\n", $2 }
+    $1 == "opencloud_storage_system_http_requests_total"        { printf "storage_http.value %.0f\n", $2 }
+    $1 == "opencloud_proxy_errors_total{method=\"GET\"}"        { printf "proxy_errors.value %.0f\n", $2 }
+'
